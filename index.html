@@ -212,7 +212,8 @@ address { font-style: normal; }
   border-radius: 8px;
   background: var(--creme);
 }
-.lista-de-depoimentos blockquote { margin: 0; }
+.lista-de-depoimentos figure, .lista-de-depoimentos blockquote { margin: 0; }
+.lista-de-depoimentos figcaption { margin-top: 12px; color: var(--vinho-medio); font-weight: 700; }
 .observacao-sobre-depoimentos { margin-top: 12px; color: var(--texto-suave); }
 .acoes-de-avaliacao { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 16px; }
 .instagram-nos-depoimentos { display: inline-flex; flex-wrap: wrap; gap: 0 7px; align-items: center; min-height: 44px; color: var(--vinho-medio); }
@@ -921,7 +922,10 @@ address { font-style: normal; }
         <h2 id="titulo-experiencia">Avaliações de clientes</h2>
         <ul class="lista-de-depoimentos" role="list">
           <li>
-            <blockquote><p>“Vc sempre arrasando nos look plus pras suas clientes 😍”</p></blockquote>
+            <figure>
+              <blockquote><p>“Vc sempre arrasando nos look plus pras suas clientes 😍”</p></blockquote>
+              <figcaption>Jaqueline</figcaption>
+            </figure>
           </li>
           <li>
             <blockquote><p>“Amiga as minhas amigas amaram ele e eu tbm, não esquenta muito confortável”</p></blockquote>
@@ -946,7 +950,7 @@ address { font-style: normal; }
           <div class="painel-da-visita" id="localizacao" tabindex="-1">
             <h3>Localização</h3>
             <address>Av. Joaquim Pereira de Queiroz, 1239<br>Centro, Benevides – PA · CEP 68795-000</address>
-            <p>Próximo à Louro Material de Construção.</p>
+            <p>Ponto de referência: ao lado da Fruteira Neves.</p>
             <section class="horarios-da-loja" id="horarios" aria-labelledby="titulo-horarios" tabindex="-1">
               <h4 id="titulo-horarios">Horário de funcionamento</h4>
               <p><strong>Segunda a sábado</strong><br>
@@ -960,7 +964,7 @@ address { font-style: normal; }
           </div>
           <section class="painel-da-visita mapa-da-loja" aria-labelledby="titulo-rota">
             <h3 id="titulo-rota">Como chegar</h3>
-            <p>A loja fica no Centro de Benevides, perto da Louro Material de Construção.</p>
+            <p>A QCHARM fica no Centro de Benevides, ao lado da Fruteira Neves.</p>
             <figure class="previa-do-mapa">
               <iframe title="Localização da QCHARM no Google Maps"
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3988.691603448774!2d-48.247900088653246!3d-1.361691398619693!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x92a45918f6d6b145%3A0x308f3af76307f2c4!2sQ'Charm!5e0!3m2!1spt-BR!2sbr!4v1796755839154!5m2!1spt-BR!2sbr"
@@ -1069,12 +1073,12 @@ address { font-style: normal; }
           <label class="campo-de-pagamento" hidden>Pagamento<select name="payment">
             <option value="pickup">Pagar na retirada</option>
             <option value="confirm" disabled hidden>Combinar pagamento com a loja</option>
-            <option value="online" disabled>Pagar online com Mercado Pago</option>
+            <option value="online" disabled>Pagar online</option>
           </select></label>
           <label class="campo-de-pagamento-simulado" hidden>Forma de pagamento<select name="demoPayment">
-            <option value="pickup">Pagar na retirada</option>
-            <option value="pix">Pix pelo Nubank</option>
-            <option value="card">Cartão de crédito pelo Mercado Pago</option>
+            <option value="pix">Pix</option>
+            <option value="card">Cartão de crédito</option>
+            <option value="debit">Cartão de débito</option>
           </select></label>
           <p class="total-do-pedido" role="status"></p>
           <p class="aviso-de-pagamento">Modo demonstração · sem envio de pedido ou cobrança.</p>
@@ -1418,7 +1422,6 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
   const campoDePagamento = formulario.querySelector('.campo-de-pagamento');
   const pagamentoSimulado = formulario.elements.demoPayment;
   const campoDePagamentoSimulado = formulario.querySelector('.campo-de-pagamento-simulado');
-  const opcaoDePagarNaRetirada = pagamentoSimulado.querySelector('option[value="pickup"]');
   const janelaDeFotos = document.querySelector('.janela-de-fotos');
   const botaoAdicionarPelaFoto = janelaDeFotos.querySelector('.adicionar-pela-foto');
   const botaoComprarPelaFoto = janelaDeFotos.querySelector('.comprar-pela-foto');
@@ -1492,13 +1495,7 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     }
     if (!pagamento.value || pagamento.selectedOptions[0].disabled) pagamento.value = entrega ? 'confirm' : 'pickup';
     campoDePagamentoSimulado.hidden = pagamentoSimulado.disabled = !demonstracao;
-    if (demonstracao) {
-      opcaoDePagarNaRetirada.hidden = opcaoDePagarNaRetirada.disabled = entrega;
-      if (!pagamentoSimulado.value || (entrega && pagamentoSimulado.value === 'pickup')) {
-        pagamentoSimulado.value = entrega ? 'pix' : 'pickup';
-      }
-    }
-    let instrucao = 'Retirada gratuita na QCHARM, em Benevides. Você pode pagar na loja ao retirar.';
+    let instrucao = 'Retirada gratuita na QCHARM, em Benevides.';
     if (entrega) {
       instrucao = demonstracao
         ? 'Digite seu CEP para consultar o valor do frete e o prazo estimado de entrega.'
@@ -1506,7 +1503,9 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
           ? 'Calcule o frete pelo CEP ou peça à loja para confirmar o valor.'
           : 'Informe o CEP e o endereço para solicitar o frete à loja.';
     } else if (pagamento.value === 'online') {
-      instrucao = 'Pague pelo Mercado Pago e retire seu pedido gratuitamente na QCHARM, em Benevides.';
+      instrucao = 'Pague online e retire seu pedido gratuitamente na QCHARM, em Benevides.';
+    } else if (!demonstracao) {
+      instrucao += ' Você pode pagar na loja ao retirar.';
     }
     if (avisoSobreRecebimento.textContent !== instrucao) avisoSobreRecebimento.textContent = instrucao;
     const aviso = demonstracao
