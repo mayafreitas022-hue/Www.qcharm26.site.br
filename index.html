@@ -351,6 +351,13 @@ address { font-style: normal; }
 .buscar-cidade-pelo-cep, .calcular-frete { margin-block: 9px 4px; min-height: 44px; }
 .aviso-do-cep, .aviso-de-frete { color: var(--texto-suave); font-size: .875rem; margin-bottom: 8px; }
 .confirmacao-do-pedido a { margin-top: 8px; }
+.comprovante-simulado { display: grid; gap: 12px; padding: clamp(14px, 3vw, 22px); border: 1px solid var(--borda); background: #fffaf3; color: var(--texto); font-weight: 400; }
+.comprovante-simulado h3 { margin: 0; color: var(--vinho-medio); font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2; }
+.comprovante-simulado ul { margin: 0; padding-inline-start: 1.25em; }
+.comprovante-simulado dl { display: grid; gap: 8px; margin: 0; }
+.comprovante-simulado dt { font-weight: 700; color: var(--vinho-medio); }
+.comprovante-simulado dd { margin: 0; }
+.nota-da-simulacao { color: var(--texto-suave); font-size: .9rem; }
 
 </style>
 </head>
@@ -1013,16 +1020,35 @@ address { font-style: normal; }
             <option value="confirm" disabled hidden>Combinar pagamento com a loja</option>
             <option value="online" disabled>Pagar online com Mercado Pago</option>
           </select></label>
+          <label class="campo-de-pagamento-simulado" hidden>Forma de pagamento<select name="demoPayment">
+            <option value="pickup">Pagar na retirada</option>
+            <option value="pix">Pix pelo Nubank</option>
+            <option value="card">Cartão de crédito pelo Mercado Pago</option>
+          </select></label>
           <p class="total-do-pedido" role="status"></p>
-          <p class="aviso-de-pagamento">Demonstração do Projeto Integrador. A finalização é uma simulação.</p>
+          <p class="aviso-de-pagamento">Modo demonstração · sem envio de pedido ou cobrança.</p>
           <p class="erro-no-pedido" role="alert" tabindex="-1" hidden></p>
-          <button type="submit" class="botao botao-vinho" hidden disabled>Finalizar compra de teste</button>
+          <button type="submit" class="botao botao-vinho" hidden disabled>Finalizar compra</button>
         </form>
       </div>
-      <p class="confirmacao-do-pedido" role="status" tabindex="-1" hidden></p>
+      <div class="confirmacao-do-pedido" role="status" tabindex="-1" hidden></div>
       <button type="button" class="botao botao-secundario voltar-a-vitrine">Voltar à vitrine</button>
     </div>
   </dialog>
+  <template id="comprovante-simulado">
+    <div class="comprovante-simulado">
+      <h3>Pedido finalizado</h3>
+      <p class="referencia-da-simulacao"></p>
+      <ul class="pecas-da-simulacao" aria-label="Peças do pedido simulado"></ul>
+      <dl>
+        <div><dt>Recebimento</dt><dd class="recebimento-simulado"></dd></div>
+        <div class="prazo-do-pedido-simulado"><dt>Prazo estimado</dt><dd class="prazo-simulado"></dd></div>
+        <div><dt>Pagamento selecionado</dt><dd class="pagamento-simulado"></dd></div>
+        <div><dt>Valores</dt><dd class="valores-simulados"></dd></div>
+      </dl>
+      <p class="nota-da-simulacao">Modo demonstração · sem envio de pedido ou cobrança.</p>
+    </div>
+  </template>
 <script>
 // Carrega as fotos que estão incorporadas neste arquivo.
 
@@ -1333,6 +1359,9 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
   const listaDeFretes = formulario.elements.freight;
   const pagamento = formulario.elements.payment;
   const campoDePagamento = formulario.querySelector('.campo-de-pagamento');
+  const pagamentoSimulado = formulario.elements.demoPayment;
+  const campoDePagamentoSimulado = formulario.querySelector('.campo-de-pagamento-simulado');
+  const opcaoDePagarNaRetirada = pagamentoSimulado.querySelector('option[value="pickup"]');
   const janelaDeFotos = document.querySelector('.janela-de-fotos');
   const botaoAdicionarPelaFoto = janelaDeFotos.querySelector('.adicionar-pela-foto');
   const botaoComprarPelaFoto = janelaDeFotos.querySelector('.comprar-pela-foto');
@@ -1405,12 +1434,17 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
       opcao.hidden = opcao.disabled = !permitido;
     }
     if (!pagamento.value || pagamento.selectedOptions[0].disabled) pagamento.value = entrega ? 'confirm' : 'pickup';
-    let instrucao = demonstracao
-      ? 'Simule a retirada gratuita na QCHARM, em Benevides.'
-      : 'Retirada gratuita na QCHARM, em Benevides. Você paga na loja ao retirar.';
+    campoDePagamentoSimulado.hidden = pagamentoSimulado.disabled = !demonstracao;
+    if (demonstracao) {
+      opcaoDePagarNaRetirada.hidden = opcaoDePagarNaRetirada.disabled = entrega;
+      if (!pagamentoSimulado.value || (entrega && pagamentoSimulado.value === 'pickup')) {
+        pagamentoSimulado.value = entrega ? 'pix' : 'pickup';
+      }
+    }
+    let instrucao = 'Retirada gratuita na QCHARM, em Benevides. Você pode pagar na loja ao retirar.';
     if (entrega) {
       instrucao = demonstracao
-        ? 'Digite o CEP e calcule o frete simulado. Você pode usar 68795-000 para testar.'
+        ? 'Digite seu CEP para consultar o valor do frete e o prazo estimado de entrega.'
         : freteDisponivel
           ? 'Calcule o frete pelo CEP ou peça à loja para confirmar o valor.'
           : 'Informe o CEP e o endereço para solicitar o frete à loja.';
@@ -1419,7 +1453,7 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     }
     if (avisoSobreRecebimento.textContent !== instrucao) avisoSobreRecebimento.textContent = instrucao;
     const aviso = demonstracao
-      ? 'Compra de teste do Projeto Integrador. Nenhum pedido é enviado e nenhum pagamento é cobrado.'
+      ? 'Modo demonstração · sem envio de pedido ou cobrança.'
       : entrega
       ? frete
         ? 'A loja confirma a disponibilidade das peças antes de enviar o pedido.'
@@ -1431,19 +1465,19 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     let resumo = '';
     if (quantidades.size) {
       if (temPrecos && demonstracao && frete) {
-        resumo = `Peças ${formatarPreco(subtotal)} + frete simulado ${formatarPreco(frete.cents)} · Total simulado ${formatarPreco(total)}`;
+        resumo = `Peças ${formatarPreco(subtotal)} + frete ${formatarPreco(frete.cents)} · Total ${formatarPreco(total)}`;
       } else if (temPrecos) {
         resumo = (entrega && !frete ? 'Subtotal das peças ' : 'Total ') + formatarPreco(total);
       } else resumo = subtotal > 0
         ? 'Subtotal das peças com preço ' + formatarPreco(subtotal) + '. Total a confirmar pela loja.'
         : 'Total a confirmar pela loja.';
-      if (entrega && !frete) resumo += demonstracao ? ' · Calcule o frete simulado' : ' · Frete a confirmar';
-      if (demonstracao && frete && !temPrecos) resumo += ' · Frete simulado ' + formatarPreco(frete.cents);
+      if (entrega && !frete) resumo += demonstracao ? ' · Calcule o frete pelo CEP' : ' · Frete a confirmar';
+      if (demonstracao && frete && !temPrecos) resumo += ' · Frete ' + formatarPreco(frete.cents);
     }
     if (totalDoPedido.textContent !== resumo) totalDoPedido.textContent = resumo;
     botaoConfirmar.hidden = quantidades.size === 0;
     botaoConfirmar.disabled = enviandoPedido || quantidades.size === 0;
-    const rotuloDaConfirmacao = demonstracao ? 'Finalizar compra de teste' : entrega
+    const rotuloDaConfirmacao = demonstracao ? 'Finalizar compra' : entrega
       ? frete ? 'Pedir para receber em casa' : 'Solicitar entrega e cotação'
       : 'Pedir para retirar na loja';
     botaoConfirmar.textContent = enviandoPedido ? 'Registrando…' : pagamento.value === 'online' ? 'Continuar para o pagamento' : rotuloDaConfirmacao;
@@ -1802,12 +1836,15 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     }
     const ancoraAtual = identificadorDaCotacao();
     if (demonstracao) {
-      // Valores de exemplo para testar dois destinos sem consultar uma transportadora.
+      // Belém, Ananindeua, Marituba, Santa Izabel, Benevides e Santa Bárbara do Pará.
+      const inicioDoCep = Number(codigoPostal.slice(0, 5));
+      const destinoRegional = (inicioDoCep >= 66000 && inicioDoCep <= 67999) || (inicioDoCep >= 68790 && inicioDoCep <= 68799);
       const centavos = codigoPostal.startsWith('68795') ? 1200 : 2500;
-      cotacoes = [{ id: 'frete-simulado', cents: centavos }];
+      const prazo = `Até ${destinoRegional ? 7 : 15} dias corridos`;
+      cotacoes = [{ id: 'frete-simulado', cents: centavos, prazo }];
       identificadorDaCotacaoAtual = ancoraAtual;
-      listaDeFretes.replaceChildren(new Option('Frete simulado', 'frete-simulado'));
-      avisoDeFrete.textContent = `Frete simulado: ${formatarPreco(centavos)}. Valor de exemplo para a apresentação.`;
+      listaDeFretes.replaceChildren(new Option('Entrega padrão', 'frete-simulado'));
+      avisoDeFrete.textContent = `Frete ${formatarPreco(centavos)} · ${prazo}`;
       atualizarOpcoesDoPedido();
       return;
     }
@@ -1834,6 +1871,24 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     }
   });
 
+  function criarComprovanteSimulado(entrega, frete) {
+    const comprovante = document.querySelector('#comprovante-simulado').content.cloneNode(true);
+    const referencia = Date.now().toString(36).toUpperCase();
+    comprovante.querySelector('.referencia-da-simulacao').textContent = `Pedido nº ${referencia}`;
+    comprovante.querySelector('.recebimento-simulado').textContent = entrega ? 'Entrega em casa' : 'Retirada na loja';
+    comprovante.querySelector('.prazo-do-pedido-simulado').hidden = !entrega;
+    comprovante.querySelector('.prazo-simulado').textContent = frete?.prazo ?? '';
+    comprovante.querySelector('.pagamento-simulado').textContent = pagamentoSimulado.selectedOptions[0].textContent;
+    comprovante.querySelector('.valores-simulados').textContent = totalDoPedido.textContent;
+    const pecas = comprovante.querySelector('.pecas-da-simulacao');
+    for (const [id, quantidade] of quantidades) {
+      const item = document.createElement('li');
+      item.textContent = `${quantidade} × ${nomeDaPecaComTamanho(catalogo.get(id))}`;
+      pecas.append(item);
+    }
+    return comprovante;
+  }
+
   formulario.addEventListener('submit', async evento => {
     evento.preventDefault();
     if (botaoConfirmar.disabled) return;
@@ -1844,11 +1899,11 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
       botaoCalcularFrete.focus();
       return;
     }
-    const resumoSimulado = totalDoPedido.textContent;
     enviandoPedido = true;
     erro.hidden = true;
     atualizarCarrinho();
     try {
+      const comprovanteDeTeste = demonstracao ? criarComprovanteSimulado(escolheuEntrega(), frete) : null;
       let resultado;
       if (!demonstracao) {
         const dadosDoPedido = {
@@ -1873,9 +1928,8 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
       limparConsultaDoCep();
       tentativasDePedido.delete(quantidades);
       limparCotacao();
-      if (demonstracao) {
-        const recebimento = camposPreenchidos.fulfillment === 'delivery' ? 'Entrega em casa' : 'Retirada na loja';
-        confirmacao.textContent = `Compra de teste concluída. ${recebimento}. ${resumoSimulado}. Nenhum pagamento foi cobrado.`;
+      if (comprovanteDeTeste) {
+        confirmacao.replaceChildren(comprovanteDeTeste);
         confirmacao.hidden = false;
         return;
       }
