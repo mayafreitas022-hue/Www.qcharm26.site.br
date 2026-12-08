@@ -993,8 +993,8 @@ address { font-style: normal; }
             </fieldset>
             <p class="aviso-sobre-recebimento" role="status">Retirada gratuita na QCHARM, em Benevides. Você paga na loja ao retirar.</p>
           </div>
-          <label>Seu nome (obrigatório)<input name="name" autocomplete="name" required maxlength="100"></label>
-          <label>Telefone com DDD (obrigatório)<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="22"></label>
+          <label>Seu nome (opcional)<input name="name" autocomplete="off" maxlength="100"></label>
+          <label>Telefone com DDD (opcional)<input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="22"></label>
           <fieldset class="campos-de-entrega" hidden>
             <legend>Endereço para entrega</legend>
             <label>CEP (obrigatório)<input name="postalCode" autocomplete="postal-code" inputmode="numeric" maxlength="9" pattern="[0-9]{5}-?[0-9]{3}" placeholder="00000-000"></label>
@@ -1003,9 +1003,9 @@ address { font-style: normal; }
             <button type="button" class="botao botao-secundario calcular-frete" hidden>Calcular frete pelo CEP</button>
             <p class="aviso-de-frete" role="status"></p>
             <label class="selecao-de-frete" hidden>Opção de entrega<select name="freight"></select></label>
-            <label>Rua, número e complemento<input name="street" autocomplete="street-address" maxlength="160"></label>
-            <label>Bairro<input name="district" maxlength="80"></label>
-            <label>Cidade e UF<input name="city" autocomplete="address-level2" maxlength="80"></label>
+            <label>Rua, número e complemento (opcional)<input name="street" autocomplete="off" maxlength="160"></label>
+            <label>Bairro (opcional)<input name="district" autocomplete="off" maxlength="80"></label>
+            <label>Cidade e UF (opcional)<input name="city" autocomplete="off" maxlength="80"></label>
           </fieldset>
           <label>Tamanhos, cores ou observações (opcional)<textarea name="notes" rows="3" maxlength="400"></textarea></label>
           <label class="campo-de-pagamento" hidden>Pagamento<select name="payment">
@@ -1016,7 +1016,7 @@ address { font-style: normal; }
           <p class="total-do-pedido" role="status"></p>
           <p class="aviso-de-pagamento">Demonstração do Projeto Integrador. A finalização é uma simulação.</p>
           <p class="erro-no-pedido" role="alert" tabindex="-1" hidden></p>
-          <button type="submit" hidden disabled>Pedir para retirar na loja</button>
+          <button type="submit" class="botao botao-vinho" hidden disabled>Finalizar compra de teste</button>
         </form>
       </div>
       <p class="confirmacao-do-pedido" role="status" tabindex="-1" hidden></p>
@@ -1317,6 +1317,7 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
   const confirmacao = carrinho.querySelector('.confirmacao-do-pedido');
   const formulario = finalizacaoDoPedido.querySelector('form');
   const demonstracao = formulario.hasAttribute('data-demo');
+  formulario.elements.name.required = formulario.elements.phone.required = !demonstracao;
   const botaoConfirmar = formulario.querySelector('[type="submit"]');
   const erro = formulario.querySelector('.erro-no-pedido');
   const totalDoPedido = formulario.querySelector('.total-do-pedido');
@@ -1389,13 +1390,13 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     const temPrecos = todasPecasComPreco();
     const entrega = escolheuEntrega();
     const frete = entrega ? freteSelecionado() : null;
-    const freteDisponivel = configuracao.delivery && temPrecos;
+    const freteDisponivel = demonstracao || (configuracao.delivery && temPrecos);
     const pagamentoOnlineDisponivel = configuracao.onlinePayment && temPrecos && (!entrega || Boolean(frete));
     camposDeEntrega.hidden = !entrega;
     botaoConsultarCep.hidden = demonstracao;
     botaoCalcularFrete.hidden = !freteDisponivel;
     for (const campo of camposDeEntrega.querySelectorAll('input')) {
-      campo.required = entrega;
+      campo.required = entrega && (!demonstracao || campo === campoCep);
       campo.disabled = !entrega;
     }
     campoDePagamento.hidden = !pagamentoOnlineDisponivel;
@@ -1404,10 +1405,12 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
       opcao.hidden = opcao.disabled = !permitido;
     }
     if (!pagamento.value || pagamento.selectedOptions[0].disabled) pagamento.value = entrega ? 'confirm' : 'pickup';
-    let instrucao = 'Retirada gratuita na QCHARM, em Benevides. Você paga na loja ao retirar.';
+    let instrucao = demonstracao
+      ? 'Simule a retirada gratuita na QCHARM, em Benevides.'
+      : 'Retirada gratuita na QCHARM, em Benevides. Você paga na loja ao retirar.';
     if (entrega) {
       instrucao = demonstracao
-        ? 'Você pode preencher um CEP e um endereço para demonstrar a opção de entrega.'
+        ? 'Digite o CEP e calcule o frete simulado. Você pode usar 68795-000 para testar.'
         : freteDisponivel
           ? 'Calcule o frete pelo CEP ou peça à loja para confirmar o valor.'
           : 'Informe o CEP e o endereço para solicitar o frete à loja.';
@@ -1416,25 +1419,31 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     }
     if (avisoSobreRecebimento.textContent !== instrucao) avisoSobreRecebimento.textContent = instrucao;
     const aviso = demonstracao
-      ? 'Demonstração do Projeto Integrador. A finalização é uma simulação.'
+      ? 'Compra de teste do Projeto Integrador. Nenhum pedido é enviado e nenhum pagamento é cobrado.'
       : entrega
       ? frete
         ? 'A loja confirma a disponibilidade das peças antes de enviar o pedido.'
         : 'A loja confirma o frete, o prazo e o pagamento antes do envio.'
       : 'A loja confirma a disponibilidade das peças e avisa quando o pedido estiver pronto.';
     if (avisoDePagamento.textContent !== aviso) avisoDePagamento.textContent = aviso;
-    const total = [...quantidades].reduce((soma, [id, quantidade]) => soma + (catalogo.get(id).price ?? 0) * quantidade, frete?.cents ?? 0);
+    const subtotal = [...quantidades].reduce((soma, [id, quantidade]) => soma + (catalogo.get(id).price ?? 0) * quantidade, 0);
+    const total = subtotal + (frete?.cents ?? 0);
     let resumo = '';
     if (quantidades.size) {
-      if (temPrecos) resumo = (entrega && !frete ? 'Subtotal das peças ' : 'Total ') + formatarPreco(total);
-      else resumo = total > 0
-        ? 'Subtotal das peças com preço ' + formatarPreco(total) + '. Total a confirmar pela loja.'
+      if (temPrecos && demonstracao && frete) {
+        resumo = `Peças ${formatarPreco(subtotal)} + frete simulado ${formatarPreco(frete.cents)} · Total simulado ${formatarPreco(total)}`;
+      } else if (temPrecos) {
+        resumo = (entrega && !frete ? 'Subtotal das peças ' : 'Total ') + formatarPreco(total);
+      } else resumo = subtotal > 0
+        ? 'Subtotal das peças com preço ' + formatarPreco(subtotal) + '. Total a confirmar pela loja.'
         : 'Total a confirmar pela loja.';
-      if (entrega && !frete) resumo += ' · Frete a confirmar';
+      if (entrega && !frete) resumo += demonstracao ? ' · Calcule o frete simulado' : ' · Frete a confirmar';
+      if (demonstracao && frete && !temPrecos) resumo += ' · Frete simulado ' + formatarPreco(frete.cents);
     }
     if (totalDoPedido.textContent !== resumo) totalDoPedido.textContent = resumo;
-    botaoConfirmar.disabled = demonstracao || enviandoPedido;
-    const rotuloDaConfirmacao = entrega
+    botaoConfirmar.hidden = quantidades.size === 0;
+    botaoConfirmar.disabled = enviandoPedido || quantidades.size === 0;
+    const rotuloDaConfirmacao = demonstracao ? 'Finalizar compra de teste' : entrega
       ? frete ? 'Pedir para receber em casa' : 'Solicitar entrega e cotação'
       : 'Pedir para retirar na loja';
     botaoConfirmar.textContent = enviandoPedido ? 'Registrando…' : pagamento.value === 'online' ? 'Continuar para o pagamento' : rotuloDaConfirmacao;
@@ -1792,6 +1801,16 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
       return;
     }
     const ancoraAtual = identificadorDaCotacao();
+    if (demonstracao) {
+      // Valores de exemplo para testar dois destinos sem consultar uma transportadora.
+      const centavos = codigoPostal.startsWith('68795') ? 1200 : 2500;
+      cotacoes = [{ id: 'frete-simulado', cents: centavos }];
+      identificadorDaCotacaoAtual = ancoraAtual;
+      listaDeFretes.replaceChildren(new Option('Frete simulado', 'frete-simulado'));
+      avisoDeFrete.textContent = `Frete simulado: ${formatarPreco(centavos)}. Valor de exemplo para a apresentação.`;
+      atualizarOpcoesDoPedido();
+      return;
+    }
     const requisicao = new AbortController();
     consultaDeFrete = requisicao;
     botaoCalcularFrete.disabled = true;
@@ -1820,23 +1839,32 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
     if (botaoConfirmar.disabled) return;
     const camposPreenchidos = Object.fromEntries(new FormData(formulario));
     const frete = camposPreenchidos.fulfillment === 'delivery' ? freteSelecionado() : null;
+    if (demonstracao && escolheuEntrega() && !frete) {
+      avisoDeFrete.textContent = 'Calcule o frete para continuar com a entrega.';
+      botaoCalcularFrete.focus();
+      return;
+    }
+    const resumoSimulado = totalDoPedido.textContent;
     enviandoPedido = true;
     erro.hidden = true;
     atualizarCarrinho();
     try {
-      const dadosDoPedido = {
-        ...camposPreenchidos,
-        items: itensSelecionados(),
-        freightId: frete?.id,
-        freightCents: frete?.cents,
-      };
-      const identificadorDoPedido = JSON.stringify(dadosDoPedido);
-      let tentativa = tentativasDePedido.get(quantidades);
-      if (tentativa?.fingerprint !== identificadorDoPedido) {
-        tentativa = { id: crypto.randomUUID(), fingerprint: identificadorDoPedido };
-        tentativasDePedido.set(quantidades, tentativa);
+      let resultado;
+      if (!demonstracao) {
+        const dadosDoPedido = {
+          ...camposPreenchidos,
+          items: itensSelecionados(),
+          freightId: frete?.id,
+          freightCents: frete?.cents,
+        };
+        const identificadorDoPedido = JSON.stringify(dadosDoPedido);
+        let tentativa = tentativasDePedido.get(quantidades);
+        if (tentativa?.fingerprint !== identificadorDoPedido) {
+          tentativa = { id: crypto.randomUUID(), fingerprint: identificadorDoPedido };
+          tentativasDePedido.set(quantidades, tentativa);
+        }
+        resultado = await enviarRequisicaoJson('/api/orders', { ...dadosDoPedido, id: tentativa.id });
       }
-      const resultado = await enviarRequisicaoJson('/api/orders', { ...dadosDoPedido, id: tentativa.id });
       quantidades.clear();
       if (quantidades === quantidadesDoCarrinho) {
         try { localStorage.removeItem(chaveDoCarrinhoSalvo); } catch {}
@@ -1845,6 +1873,12 @@ janelaDeFotos.addEventListener('close', () => linkQueAbriuAFoto?.focus({ prevent
       limparConsultaDoCep();
       tentativasDePedido.delete(quantidades);
       limparCotacao();
+      if (demonstracao) {
+        const recebimento = camposPreenchidos.fulfillment === 'delivery' ? 'Entrega em casa' : 'Retirada na loja';
+        confirmacao.textContent = `Compra de teste concluída. ${recebimento}. ${resumoSimulado}. Nenhum pagamento foi cobrado.`;
+        confirmacao.hidden = false;
+        return;
+      }
       const comprovante = document.createElement('a');
       comprovante.href = resultado.receiptUrl;
       comprovante.textContent = 'Acompanhar pedido';
